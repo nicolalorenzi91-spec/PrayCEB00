@@ -1,6 +1,20 @@
 // Posta la lettura del giorno nel gruppo Telegram.
 // Richiede le variabili d'ambiente TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID.
 
+require("net").setDefaultAutoSelectFamilyAttemptTimeout(1000);
+
+async function sendWithRetry(url, options, tries = 5) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      return await fetch(url, options);
+    } catch (err) {
+      console.log(`Tentativo ${i} di ${tries} fallito: ${err.message}`);
+      if (i === tries) throw err;
+      await new Promise(r => setTimeout(r, 15000));
+    }
+  }
+}
+
 const READINGS = [
   // --- VANGELO SECONDO MATTEO (Capitoli 1-28) ---
   {
@@ -3585,7 +3599,7 @@ async function main() {
   const reading = readingForToday();
   const message = buildMessage(reading);
 
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const res = await sendWithRetry(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
